@@ -208,6 +208,60 @@
   })();
 
   /* =========================================================
+   * MOBILE HAMBURGER MENU
+   * ========================================================= */
+  var closeMobileMenu = function () {};
+  (function initMobileMenu() {
+    var navEl = document.querySelector('nav');
+    var toggle = navEl && navEl.querySelector('.navToggle');
+    var linksEl = navEl && navEl.querySelector('.links');
+    if (!navEl || !toggle) return;
+
+    function setOpen(open) {
+      navEl.classList.toggle('is-menu-open', open);
+      toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+
+    closeMobileMenu = function () {
+      if (navEl.classList.contains('is-menu-open')) {
+        setOpen(false);
+      }
+    };
+
+    toggle.addEventListener('click', function (e) {
+      e.stopPropagation();
+      setOpen(!navEl.classList.contains('is-menu-open'));
+    });
+
+    if (linksEl) {
+      linksEl.addEventListener('click', function (e) {
+        if (!e.defaultPrevented && e.target.closest('a')) {
+          setOpen(false);
+        }
+      });
+    }
+
+    document.addEventListener('click', function (e) {
+      if (navEl.classList.contains('is-menu-open') && !navEl.contains(e.target)) {
+        setOpen(false);
+      }
+    });
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && navEl.classList.contains('is-menu-open')) {
+        setOpen(false);
+        toggle.focus();
+      }
+    });
+
+    window.addEventListener('bridget:layoutchange', function (e) {
+      if (e.detail && e.detail.layout === 'desktop') {
+        setOpen(false);
+      }
+    });
+  })();
+
+  /* =========================================================
    * GALLERY STATE & NAV CONTROLS
    * ========================================================= */
   var hideThreshold = container.dataset.hideThreshold === 'true';
@@ -986,7 +1040,7 @@
         btn.style.transform =
           i === 0
             ? 'translate3d(0%, 0%, 0)'
-            : 'translate3d(' + getRandomInt(-25, 25) + '%, ' + getRandomInt(-35, 35) + '%, 0)';
+            : 'translate3d(' + getRandomInt(-5, 5) + '%, ' + getRandomInt(-15, 15) + '%, 0)';
 
         var img = document.createElement('img');
         img.draggable = false;
@@ -1069,8 +1123,12 @@
       var fullImg = document.createElement('img');
       fullImg.draggable = false;
       fullImg.className = 'fullImage unrevealed';
-      fullImg.height = ij.hiImgH;
-      fullImg.width = ij.hiImgW;
+      var imgW = ij.hiImgW > 0 ? ij.hiImgW : ij.loImgW;
+      var imgH = ij.hiImgH > 0 ? ij.hiImgH : ij.loImgH;
+      if (imgW > 0 && imgH > 0) {
+        fullImg.width = imgW;
+        fullImg.height = imgH;
+      }
       fullImg.alt = ij.alt || '';
 
       var thumbImg = document.createElement('img');
@@ -1165,9 +1223,9 @@
         var ready = visible === 'full' || visible === 'thumbnail';
         s.container.classList.toggle('imageReady', ready);
         s.imageWrap.classList.toggle('unrevealed', visible === 'none');
-        s.full.classList.toggle('unrevealed', visible === 'thumbnail');
+        s.full.classList.toggle('unrevealed', visible !== 'full');
         s.thumb.hidden = visible !== 'thumbnail';
-        s.loading.hidden = visible === 'error';
+        s.loading.hidden = ready || visible === 'error';
         if (ready) {
           s.loading.setAttribute('aria-hidden', 'true');
         } else {
@@ -1175,25 +1233,39 @@
         }
       }
 
-      s.thumb.src = ij.loUrl;
-      s.full.src = ij.hiUrl;
-
-      var decodeImg = function (el, onOk, onErr) {
-        if (typeof el.decode === 'function') {
-          el.decode().then(onOk, onErr);
-        } else {
-          el.onload = onOk;
-          el.onerror = onErr;
+      function watchImg(el, src, onOk, onErr) {
+        if (!src) {
+          onErr();
+          return;
         }
-      };
+        var settled = false;
+        var ok = function () {
+          if (settled) return;
+          settled = true;
+          onOk();
+        };
+        var err = function () {
+          if (settled) return;
+          settled = true;
+          onErr();
+        };
+        el.addEventListener('load', ok, { once: true, signal: signal });
+        el.addEventListener('error', err, { once: true, signal: signal });
+        el.src = src;
+        if (el.complete && el.naturalWidth > 0) {
+          ok();
+        }
+      }
 
-      decodeImg(
+      watchImg(
         s.thumb,
+        ij.loUrl,
         function () { thumbReady = true; syncSlideState(); },
         function () { thumbFailed = true; syncSlideState(); }
       );
-      decodeImg(
+      watchImg(
         s.full,
+        ij.hiUrl || ij.loUrl,
         function () { fullReady = true; syncSlideState(); },
         function () { fullFailed = true; syncSlideState(); }
       );
@@ -1206,6 +1278,19 @@
     var pendingBackClose = false;
     var activeHistoryId = null;
     var historyCounter = 0;
+    var activeGalleryAnim = null;
+    var activeCurtainAnim = null;
+
+    function cancelAnimations() {
+      if (activeGalleryAnim) {
+        try { activeGalleryAnim.cancel(); } catch (_) {}
+        activeGalleryAnim = null;
+      }
+      if (activeCurtainAnim) {
+        try { activeCurtainAnim.cancel(); } catch (_) {}
+        activeCurtainAnim = null;
+      }
+    }
 
     function updateMobileCounter(idx) {
       var val = pad4(phase === 'closed' ? 0 : idx + 1);
@@ -1237,6 +1322,9 @@
 
     function openGallery(idx, shouldRestoreFocus) {
       if (phase !== 'closed') return;
+      closeMobileMenu();
+      cancelAnimations();
+
       phase = 'opening';
       activeIndex = idx;
       openingIndex = idx;
@@ -1252,14 +1340,20 @@
 
       container.classList.add('disableScroll');
       setThumbTabIndex(false);
+      gallery.inert = false;
       updateMobileCounter(idx);
       syncActiveSlides(idx);
       positionSlide(idx);
 
+      var finished = false;
       var finishOpen = function () {
+        if (finished) return;
+        finished = true;
+        cancelAnimations();
+        curtain.classList.add('is-open');
+        gallery.classList.add('is-open');
         curtain.style.opacity = '1';
         gallery.style.transform = 'translate3d(0, 0, 0)';
-        gallery.inert = false;
         phase = 'open';
         if (pendingBackClose) {
           pendingBackClose = false;
@@ -1271,12 +1365,16 @@
 
       var duration = prefersReducedMotion() ? 0 : 380;
       if (duration > 0 && typeof gallery.animate === 'function') {
-        curtain.animate([{ opacity: 0 }, { opacity: 1 }], { duration: duration, fill: 'forwards', easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
-        var anim = gallery.animate(
+        activeCurtainAnim = curtain.animate(
+          [{ opacity: 0 }, { opacity: 1 }],
+          { duration: duration, fill: 'forwards', easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+        );
+        activeGalleryAnim = gallery.animate(
           [{ transform: 'translate3d(0, 100%, 0)' }, { transform: 'translate3d(0, 0, 0)' }],
           { duration: duration, fill: 'forwards', easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
         );
-        anim.onfinish = finishOpen;
+        activeGalleryAnim.onfinish = finishOpen;
+        setTimeout(finishOpen, duration + 60);
       } else {
         finishOpen();
       }
@@ -1284,6 +1382,8 @@
 
     function closeGallery(fromPopState) {
       if (phase !== 'open') return;
+      cancelAnimations();
+
       phase = 'closing';
       pendingBackClose = false;
       gallery.inert = true;
@@ -1302,7 +1402,13 @@
       }
 
       var duration = prefersReducedMotion() ? 0 : 320;
+      var finished = false;
       var finishClose = function () {
+        if (finished) return;
+        finished = true;
+        cancelAnimations();
+        curtain.classList.remove('is-open');
+        gallery.classList.remove('is-open');
         curtain.style.opacity = '0';
         gallery.style.transform = 'translate3d(0, 100%, 0)';
         container.classList.remove('disableScroll');
@@ -1315,12 +1421,16 @@
       };
 
       if (duration > 0 && typeof gallery.animate === 'function') {
-        curtain.animate([{ opacity: 1 }, { opacity: 0 }], { duration: duration, fill: 'forwards', easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
-        var anim = gallery.animate(
+        activeCurtainAnim = curtain.animate(
+          [{ opacity: 1 }, { opacity: 0 }],
+          { duration: duration, fill: 'forwards', easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+        );
+        activeGalleryAnim = gallery.animate(
           [{ transform: 'translate3d(0, 0, 0)' }, { transform: 'translate3d(0, 100%, 0)' }],
           { duration: duration, fill: 'forwards', easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
         );
-        anim.onfinish = finishClose;
+        activeGalleryAnim.onfinish = finishClose;
+        setTimeout(finishClose, duration + 60);
       } else {
         finishClose();
       }
@@ -1379,6 +1489,7 @@
 
     return function cleanupMobile() {
       controller.abort();
+      cancelAnimations();
       if (activeHistoryId !== null) {
         activeHistoryId = null;
         try {

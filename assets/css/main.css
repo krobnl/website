@@ -117,13 +117,24 @@ html[data-layout=desktop] nav .links .menu-item.has-children:has(.current):not(.
   html[data-layout=desktop] nav .links .menu-item.has-children:hover>button .menu-indicator::before{content:"\2013"}
 }
 
-/* Mobile: vertical dropdown below top bar */
-html:not([data-layout=desktop]) nav .links .submenu{display:none;position:absolute;left:0;top:100%;min-width:10em;max-width:75vw;padding:.45em .7em;background:var(--color-nav-bg,#fff);color:var(--color-nav-text,#000);border:1px solid rgba(128,128,128,.25);border-color:color-mix(in srgb,currentColor 20%,transparent);flex-direction:column;gap:.35em;z-index:calc(var(--z-nav) + 1)}
-html:not([data-layout=desktop]) body[data-logo-align=baseline] nav .links .submenu,
-html:not([data-layout=desktop]) body[data-logo-align=bottom] nav .links .submenu{top:calc(100% + .3rem)}
-html:not([data-layout=desktop]) nav .links .submenu.align-right{left:auto;right:0}
-html:not([data-layout=desktop]) nav .links .submenu .menu-item{position:relative;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.35em;white-space:nowrap}
-html:not([data-layout=desktop]) nav .links .submenu .submenu{position:static;border:none;padding:.25em 0 .1em .75em;min-width:0;width:100%}
+/* Hamburger button hidden on desktop */
+.navToggle{display:none;background:transparent;border:0}
+
+/* Mobile: hamburger toggle + vertical drawer below top bar */
+html:not([data-layout=desktop]) .navToggle{display:inline-flex;align-items:center;justify-content:center;width:2rem;height:2rem;margin-left:auto;padding:0;color:var(--color-nav-text,#000);flex-shrink:0}
+html:not([data-layout=desktop]) .navToggleIcon{display:flex;flex-direction:column;justify-content:space-between;width:18px;height:13px}
+html:not([data-layout=desktop]) .navToggleIcon span{display:block;width:100%;height:1.5px;background:currentColor;transition:transform .2s ease,opacity .2s ease}
+html:not([data-layout=desktop]) .navToggle[aria-expanded=true] .navToggleIcon span:nth-child(1){transform:translateY(5.75px) rotate(45deg)}
+html:not([data-layout=desktop]) .navToggle[aria-expanded=true] .navToggleIcon span:nth-child(2){opacity:0}
+html:not([data-layout=desktop]) .navToggle[aria-expanded=true] .navToggleIcon span:nth-child(3){transform:translateY(-5.75px) rotate(-45deg)}
+
+html:not([data-layout=desktop]) nav .links{display:none;position:absolute;top:100%;left:0;right:0;height:auto;max-height:calc(var(--window-height) - var(--nav-height));overflow-y:auto;padding:calc(var(--space-standard,10px) * 1.25) var(--space-standard,10px);background:var(--color-nav-bg,#fff);color:var(--color-nav-text,#000);border-top:1px solid color-mix(in srgb,currentColor 15%,transparent);border-bottom:1px solid color-mix(in srgb,currentColor 15%,transparent);z-index:calc(var(--z-nav) + 1)}
+html:not([data-layout=desktop]) nav.is-menu-open .links{display:block}
+html:not([data-layout=desktop]) nav .links .menu{flex-direction:column;align-items:stretch;height:auto;gap:.65em}
+html:not([data-layout=desktop]) nav .links .menu>.menu-item{height:auto;flex-wrap:wrap;justify-content:space-between;white-space:normal}
+html:not([data-layout=desktop]) nav .links .menu>.menu-item:not(:last-child)::after{content:none}
+html:not([data-layout=desktop]) nav .links .submenu{display:none;position:static;border:none;background:transparent;width:100%;min-width:0;max-width:none;padding:.4em 0 .1em .9em;flex-direction:column;gap:.45em}
+html:not([data-layout=desktop]) nav .links .submenu .menu-item{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.35em}
 html:not([data-layout=desktop]) nav .links .menu-item.is-open>.submenu,
 html:not([data-layout=desktop]) nav .links .menu-item.has-children:focus-within>.submenu{display:flex}
 html:not([data-layout=desktop]) nav .links .menu-item.is-open>button .menu-indicator::before,
@@ -200,10 +211,11 @@ html[data-layout=mobile] .stackGallery{padding-bottom:var(--space-standard,10px)
 .collection img{display:block;width:auto;height:auto;max-width:100%;max-height:100%;border-radius:var(--image-radius,0px);object-fit:contain}
 
 .gallery{pointer-events:all;position:fixed;top:var(--nav-height);z-index:var(--z-nav-gallery);overflow:hidden;display:flex;flex-direction:column;width:100vw;height:calc(var(--window-height) - var(--nav-height));background:var(--color-bg,#fff);color:var(--color-text,#000);transform:translate3d(0,100%,0)}
+.gallery.is-open{transform:translate3d(0,0,0)}
 .gallery .galleryInner{position:relative;display:flex;gap:20px;flex:1;height:0;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:none;touch-action:pan-x pinch-zoom}
 .gallery .galleryInner::-webkit-scrollbar{display:none}
 .gallery .gallerySlide{display:flex;flex:0 0 100%;min-width:0;padding:var(--space-standard,10px);align-items:center;justify-content:center;scroll-snap-align:start;scroll-snap-stop:always}
-.gallery img{max-height:calc(var(--window-height) - 2 * var(--nav-height) - 2 * var(--space-standard,10px));max-width:100%;width:auto;border-radius:var(--image-radius,0px);object-fit:contain}
+.gallery img{max-height:calc(var(--window-height) - 2 * var(--nav-height) - 2 * var(--space-standard,10px));max-width:100%;width:auto;height:auto;border-radius:var(--image-radius,0px);object-fit:contain}
 .gallery .slideCaption{margin-top:.45em;font-size:.875em;color:var(--color-text,#000);text-align:center}
 .gallery .loadingText{position:absolute;top:50%;left:50%;transform:translate3d(-50%,-50%,0);color:var(--color-text,#000)}
 .gallery .slideContainer{position:relative;display:inline-flex;flex-direction:column;align-items:center;max-width:100%}
@@ -222,3 +234,11 @@ html[data-layout=mobile] .stackGallery{padding-bottom:var(--space-standard,10px)
 .gallery .nav .navClose:focus-visible{outline:2px solid currentColor;outline-offset:-6px}
 
 .curtain{position:fixed;top:0;left:0;z-index:var(--z-curtain);width:100vw;height:var(--window-height);background:var(--color-curtain,rgba(0,0,0,.5));opacity:0;pointer-events:none}
+.curtain.is-open{opacity:1}
+
+/* Bigger images on mobile (desktop unchanged) */
+html[data-layout=mobile] .collection{gap:14vh;padding-top:calc(var(--window-height) * .3)}
+html[data-layout=mobile] .collection button{top:calc(var(--window-height) * .2);width:88vw;height:55vh}
+html[data-layout=mobile] .collection button:last-child{margin-bottom:calc(var(--window-height) * .25)}
+html[data-layout=mobile] .gallery .gallerySlide{padding:4px}
+html[data-layout=mobile] .gallery img{max-height:calc(var(--window-height) - 2 * var(--nav-height) - 8px)}
