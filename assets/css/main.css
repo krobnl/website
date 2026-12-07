@@ -1,5 +1,5 @@
 *:where(:not(html,iframe,canvas,img,svg,video,audio):not(svg *,symbol *)){all:unset;display:revert}
-*,*:before,*:after{box-sizing:border-box}
+*,*:before,:after{box-sizing:border-box}
 html{-moz-text-size-adjust:none;-webkit-text-size-adjust:none;text-size-adjust:none}
 main{display:block}
 ol,ul,menu,summary{list-style:none}
@@ -12,8 +12,7 @@ meter{-webkit-appearance:revert;appearance:revert}
 ::placeholder{color:unset}
 :where([hidden]){display:none}
 :where([contenteditable]:not([contenteditable=false])){-moz-user-modify:read-write;-webkit-user-modify:read-write;overflow-wrap:break-word;-webkit-line-break:after-white-space;-webkit-user-select:auto}
-:where([draggable=true]){-webkit-user-drag:element}
-:where(dialog:modal){all:revert;box-sizing:border-box}
+:where([draggable=true]){-webkit-user-drag:element}:where(dialog:modal){all:revert;box-sizing:border-box}
 
 @font-face{
   font-family:Geist;
@@ -210,8 +209,8 @@ html[data-layout=mobile] .stackGallery{padding-bottom:var(--space-standard,10px)
 .collection button:last-child{margin-bottom:calc(var(--window-height) * .35)}
 .collection img{display:block;width:auto;height:auto;max-width:100%;max-height:100%;border-radius:var(--image-radius,0px);object-fit:contain}
 
-.gallery{pointer-events:all;position:fixed;top:var(--nav-height);z-index:var(--z-nav-gallery);overflow:hidden;display:flex;flex-direction:column;width:100vw;height:calc(var(--window-height) - var(--nav-height));background:var(--color-bg,#fff);color:var(--color-text,#000);transform:translate3d(0,100%,0)}
-.gallery.is-open{transform:translate3d(0,0,0)}
+.container .gallery{pointer-events:all;position:fixed;top:var(--nav-height);z-index:var(--z-nav-gallery);overflow:hidden;display:flex!important;flex-direction:column;gap:0;width:100vw;height:calc(var(--window-height) - var(--nav-height));background:var(--color-bg,#fff);color:var(--color-text,#000);transform:translate3d(0,100%,0)}
+.container .gallery.is-open{transform:translate3d(0,0,0)}
 .gallery .galleryInner{position:relative;display:flex;gap:20px;flex:1;height:0;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:none;touch-action:pan-x pinch-zoom}
 .gallery .galleryInner::-webkit-scrollbar{display:none}
 .gallery .gallerySlide{display:flex;flex:0 0 100%;min-width:0;padding:var(--space-standard,10px);align-items:center;justify-content:center;scroll-snap-align:start;scroll-snap-stop:always}
@@ -219,10 +218,10 @@ html[data-layout=mobile] .stackGallery{padding-bottom:var(--space-standard,10px)
 .gallery .slideCaption{margin-top:.45em;font-size:.875em;color:var(--color-text,#000);text-align:center}
 .gallery .loadingText{position:absolute;top:50%;left:50%;transform:translate3d(-50%,-50%,0);color:var(--color-text,#000)}
 .gallery .slideContainer{position:relative;display:inline-flex;flex-direction:column;align-items:center;max-width:100%}
-.gallery .slideContainer .slideImage{position:relative}
-.gallery .slideContainer .fullImage{display:block}
+.gallery .slideContainer .slideImage{position:relative;max-width:100%}
+.gallery .slideContainer .fullImage,.gallery .slideContainer .thumbnail{display:block}
+.gallery .slideContainer .fullImage[hidden],.gallery .slideContainer .thumbnail[hidden],.gallery .loadingText[hidden]{display:none}
 .gallery .slideContainer .unrevealed{opacity:0}
-.gallery .slideContainer .thumbnail{position:absolute;inset:0;width:100%;height:100%}
 .gallery .slideContainer.imageReady .loadingText{opacity:0;visibility:hidden}
 @media(prefers-reduced-motion:no-preference){
   .gallery .slideContainer.imageReady{--gallery-fade-duration:.3s}
@@ -236,9 +235,7 @@ html[data-layout=mobile] .stackGallery{padding-bottom:var(--space-standard,10px)
 .curtain{position:fixed;top:0;left:0;z-index:var(--z-curtain);width:100vw;height:var(--window-height);background:var(--color-curtain,rgba(0,0,0,.5));opacity:0;pointer-events:none}
 .curtain.is-open{opacity:1}
 
-/* Bigger images on mobile (desktop unchanged) */
-html[data-layout=mobile] .collection{gap:14vh;padding-top:calc(var(--window-height) * .3)}
+/* Mobile sizing & clear initial text placement (desktop unchanged) */
+html[data-layout=mobile] .collection{gap:14vh;margin-top:0;padding-top:calc(var(--nav-height) + var(--space-standard,10px))}
 html[data-layout=mobile] .collection button{top:calc(var(--window-height) * .2);width:88vw;height:55vh}
 html[data-layout=mobile] .collection button:last-child{margin-bottom:calc(var(--window-height) * .25)}
-html[data-layout=mobile] .gallery .gallerySlide{padding:4px}
-html[data-layout=mobile] .gallery img{max-height:calc(var(--window-height) - 2 * var(--nav-height) - 8px)}

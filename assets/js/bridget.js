@@ -1065,6 +1065,32 @@
 
       container.appendChild(collection);
 
+      var articleEl = container.querySelector('article');
+      var navEl = document.querySelector('nav');
+      var syncCollectionTop = function () {
+        var navH = navEl ? Math.ceil(navEl.getBoundingClientRect().height) : 0;
+        var articleH = articleEl ? Math.ceil(articleEl.getBoundingClientRect().height) : 0;
+        var articleBottom = articleEl ? Math.ceil(articleEl.getBoundingClientRect().bottom) : 0;
+        var topOffset = articleH > 0
+          ? Math.max(navH + articleH, articleBottom)
+          : navH + Math.max(12, getEdgeSpacingPx());
+        collection.style.paddingTop = topOffset + 'px';
+      };
+
+      syncCollectionTop();
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(syncCollectionTop);
+      }
+      window.addEventListener('resize', syncCollectionTop, { passive: true, signal: signal });
+      window.addEventListener('bridget:navresize', syncCollectionTop, { signal: signal });
+      if (articleEl && 'ResizeObserver' in window) {
+        var articleRo = new ResizeObserver(syncCollectionTop);
+        articleRo.observe(articleEl);
+        signal.addEventListener('abort', function () {
+          articleRo.disconnect();
+        });
+      }
+
       var loadCollectionThumb = function (idx) {
         var img = thumbImgs[idx];
         if (img && !img.getAttribute('src')) {
@@ -1123,6 +1149,8 @@
       var fullImg = document.createElement('img');
       fullImg.draggable = false;
       fullImg.className = 'fullImage unrevealed';
+      fullImg.hidden = true;
+      fullImg.style.display = 'none';
       var imgW = ij.hiImgW > 0 ? ij.hiImgW : ij.loImgW;
       var imgH = ij.hiImgH > 0 ? ij.hiImgH : ij.loImgH;
       if (imgW > 0 && imgH > 0) {
@@ -1136,6 +1164,7 @@
       thumbImg.className = 'thumbnail';
       thumbImg.alt = '';
       thumbImg.hidden = true;
+      thumbImg.style.display = 'none';
 
       var loadingDiv = document.createElement('div');
       loadingDiv.className = 'loadingText';
@@ -1223,9 +1252,13 @@
         var ready = visible === 'full' || visible === 'thumbnail';
         s.container.classList.toggle('imageReady', ready);
         s.imageWrap.classList.toggle('unrevealed', visible === 'none');
+        s.full.hidden = visible !== 'full';
+        s.full.style.display = visible === 'full' ? 'block' : 'none';
         s.full.classList.toggle('unrevealed', visible !== 'full');
         s.thumb.hidden = visible !== 'thumbnail';
+        s.thumb.style.display = visible === 'thumbnail' ? 'block' : 'none';
         s.loading.hidden = ready || visible === 'error';
+        s.loading.style.display = (ready || visible === 'error') ? 'none' : '';
         if (ready) {
           s.loading.setAttribute('aria-hidden', 'true');
         } else {
@@ -1301,10 +1334,7 @@
 
     function positionSlide(idx) {
       if (!slides[idx]) return;
-      galleryInner.scrollTo({
-        left: slides[idx].el.offsetLeft - slides[0].el.offsetLeft,
-        behavior: 'instant'
-      });
+      galleryInner.scrollLeft = slides[idx].el.offsetLeft - slides[0].el.offsetLeft;
     }
 
     function syncActiveSlides(idx) {
